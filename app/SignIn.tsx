@@ -1,96 +1,185 @@
-// screens/SignInScreen.tsx
-import { Picker } from "@react-native-picker/picker";
+import { Ionicons } from "@expo/vector-icons";
+import * as LocalAuthentication from "expo-local-authentication";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
+  Alert,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
+  View,
 } from "react-native";
 
-export default function SignInScreen() {
-  const [selectedUser, setSelectedUser] = useState("");
-  const [pin, setPin] = useState("");
+export default function SignIn() {
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
 
-  // Dummy stored users (replace later with backend or AsyncStorage)
-  const storedUsers: Record<string, { pin: string }> = {
-    Test: { pin: "1234" },
+  /* ---------- FINGERPRINT LOGIN ---------- */
+  const handleFingerprint = async () => {
+    const hasHardware = await LocalAuthentication.hasHardwareAsync();
+    if (!hasHardware) {
+      Alert.alert("Error", "Fingerprint not supported on this device");
+      return;
+    }
+
+    const enrolled = await LocalAuthentication.isEnrolledAsync();
+    if (!enrolled) {
+      Alert.alert("Error", "No fingerprint enrolled");
+      return;
+    }
+
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: "Sign in with Touch ID",
+      fallbackLabel: "Use Password",
+    });
+
+    if (result.success) {
+      setAuthenticated(true);
+      router.replace("/(tabs)/Home");
+    }
   };
 
-  const handleSignIn = () => {
-    if (storedUsers[selectedUser] && storedUsers[selectedUser].pin === pin) {
-      Alert.alert("✅ Success", "You are signed in!");
-    } else {
-      Alert.alert("❌ Error", "Invalid username or PIN.");
+  /* ---------- PASSWORD LOGIN ---------- */
+  const handleLogin = () => {
+    if (!password.length) {
+      Alert.alert("Error", "Enter your password");
+      return;
     }
+    router.replace("/(tabs)/Home");
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Sign In</Text>
+      {/* Greeting */}
+      <Text style={styles.title}>Welcome to fh260</Text>
 
-      <Text style={styles.label}>User Name:</Text>
-      <Picker
-        selectedValue={selectedUser}
-        onValueChange={(itemValue) => setSelectedUser(itemValue)}
-        style={styles.input}
+      {/* Password */}
+      <View style={styles.field}>
+        <Text style={styles.label}>Password</Text>
+
+        <View style={styles.passwordBox}>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter password"
+            secureTextEntry={!show}
+            value={password}
+            onChangeText={setPassword}
+          />
+          <Ionicons
+            name={show ? "eye-off-outline" : "eye-outline"}
+            size={22}
+            color="#8B0000"
+            onPress={() => setShow(!show)}
+          />
+        </View>
+      </View>
+
+      {/* Forgot password */}
+      <TouchableOpacity>
+        <Text style={styles.forgot}>Forgot your password?</Text>
+      </TouchableOpacity>
+
+      {/* Touch ID */}
+      <TouchableOpacity style={styles.touchId} onPress={handleFingerprint}>
+        <Ionicons name="finger-print" size={22} color="#8B0000" />
+        <Text style={styles.touchText}> Sign in with Touch ID</Text>
+      </TouchableOpacity>
+
+      {/* Login */}
+      <TouchableOpacity
+        style={[
+          styles.login,
+          (password.length > 0 || authenticated) && styles.loginActive,
+        ]}
+        disabled={!password.length && !authenticated}
+        onPress={handleLogin}
       >
-        <Picker.Item label="Select your name" value="" />
-        <Picker.Item label="Test" value="Test" />
-      </Picker>
-
-      <Text style={styles.label}>4-Digit PIN:</Text>
-      <TextInput
-        style={styles.input}
-        secureTextEntry
-        keyboardType="numeric"
-        maxLength={4}
-        value={pin}
-        onChangeText={setPin}
-      />
-
-      <TouchableOpacity style={styles.button} onPress={handleSignIn}>
-        <Text style={styles.buttonText}>Sign In</Text>
+        <Text style={styles.loginText}>Let me in</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
+/* ================= STYLES ================= */
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#fff",
+    padding: 30,
     justifyContent: "center",
-    padding: 20,
   },
-  title: {
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 3,
+    borderColor: "#8B0000",
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  avatarText: {
     fontSize: 22,
     fontWeight: "bold",
-    marginBottom: 20,
+    color: "#8B0000",
+  },
+  title: {
+    fontSize: 20,
     textAlign: "center",
+    marginBottom: 40,
+  },
+  field: {
+    marginBottom: 10,
   },
   label: {
-    fontWeight: "bold",
-    marginTop: 10,
-    marginBottom: 5,
+    fontSize: 14,
+    marginBottom: 8,
+  },
+  passwordBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderColor: "#aaa",
+    paddingBottom: 6,
   },
   input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    padding: 10,
+    flex: 1,
+    fontSize: 16,
+  },
+  forgot: {
+    color: "#8B0000",
+    textAlign: "center",
+    marginVertical: 25,
+  },
+  touchId: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "#8B0000",
+    padding: 14,
+    borderRadius: 30,
     marginBottom: 15,
   },
-  button: {
-    backgroundColor: "#007bff",
-    padding: 12,
-    borderRadius: 6,
+  touchText: {
+    color: "#8B0000",
+    fontSize: 16,
+  },
+  login: {
+    backgroundColor: "#ddd",
+    padding: 14,
+    borderRadius: 30,
     alignItems: "center",
   },
-  buttonText: {
-    color: "white",
-    fontWeight: "bold",
+  loginActive: {
+    backgroundColor: "#8B0000",
+  },
+  loginText: {
+    color: "#fff",
     fontSize: 16,
   },
 });

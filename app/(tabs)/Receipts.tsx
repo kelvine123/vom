@@ -1,19 +1,19 @@
-import React, { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-} from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { Stack } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const API_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGUVHqadLXkMMMYTqveJozm3pUww5PLoYXvs0Dcm8U3AuZOsqqCqmCmVXkeSeZ82FQ7ARHPhLW-dWo/pub?gid=1643271877&output=csv";
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGUVHqadLXkMMMYTqveJozm3pUww5PLoYXvs0Dcm8U3AuZOsqqCqmCmVXkeSeZ82FQ7ARHPhLW-dWo/pub?gi";
 
 export default function ReceiptsScreen() {
   const [loading, setLoading] = useState(true);
@@ -29,7 +29,10 @@ export default function ReceiptsScreen() {
     try {
       const response = await fetch(API_URL);
       const textData = await response.text();
-      const rows = textData.split("\n").slice(1).map((row) => row.split(","));
+      const rows = textData
+        .split("\n")
+        .slice(1)
+        .map((row) => row.split(","));
       const data = rows.map((row) => ({
         Date: row[0]?.trim(),
         Name: row[1]?.trim(),
@@ -39,7 +42,7 @@ export default function ReceiptsScreen() {
 
       // Extract unique names
       const uniqueNames = [...new Set(data.map((item) => item.Name))].filter(
-        (n) => n
+        (n) => n,
       );
 
       setNames(uniqueNames);
@@ -58,11 +61,18 @@ export default function ReceiptsScreen() {
   };
 
   const handleSubmit = (id: number, receiptValue: string) => {
-    if (!receiptValue || isNaN(Number(receiptValue)) || Number(receiptValue) <= 0) {
+    if (
+      !receiptValue ||
+      isNaN(Number(receiptValue)) ||
+      Number(receiptValue) <= 0
+    ) {
       Alert.alert("Error", "Please enter a valid receipt amount.");
       return;
     }
-    Alert.alert("Success", `Transaction ${id} cleared with receipt: ${receiptValue}`);
+    Alert.alert(
+      "Success",
+      `Transaction ${id} cleared with receipt: ${receiptValue}`,
+    );
   };
 
   const filteredRecords = records.filter((r) => r.Name === selectedName);
@@ -82,7 +92,6 @@ export default function ReceiptsScreen() {
         Select your name and view your balances and transactions.
       </Text>
       <Stack.Screen options={{ headerShown: false }} />
-
 
       {/* Dropdown */}
       <ScrollView horizontal style={styles.dropdown}>
@@ -151,7 +160,12 @@ export default function ReceiptsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: "#f4f4f9" },
-  title: { fontSize: 24, fontWeight: "bold", textAlign: "center", color: "#007bff" },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    textAlign: "center",
+    color: "#007bff",
+  },
   subtitle: { textAlign: "center", marginVertical: 10 },
   dropdown: { marginVertical: 10 },
   nameButton: {
@@ -174,7 +188,12 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
   },
-  cardTitle: { fontSize: 18, fontWeight: "bold", color: "#007bff", marginBottom: 5 },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#007bff",
+    marginBottom: 5,
+  },
   clearBtn: {
     backgroundColor: "red",
     padding: 10,

@@ -1,15 +1,15 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Stack } from "expo-router";
+import { useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function Apply() {
   const [name, setName] = useState("");
@@ -28,7 +28,6 @@ export default function Apply() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Application Form</Text>
       <Stack.Screen options={{ headerShown: false }} />
-
 
       {/* Name Input */}
       <Text style={styles.label}>Full Name</Text>

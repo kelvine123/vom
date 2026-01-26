@@ -1,200 +1,353 @@
-// screens/WelcomeHome.tsx
-import ContactForm from "@/components/ContactForm";
-import { Ionicons } from "@expo/vector-icons";
-import { DrawerActions, useNavigation } from "@react-navigation/native";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Image, ScrollView } from "react-native";
-import SignInScreen from "../SignIn";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-// ✅ Utility to detect region without expo-localization
-function getDeviceRegion() {
-  try {
-    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    const parts = locale.split("-");
-    return parts.length > 1 ? parts[1].toUpperCase() : "Unknown";
-  } catch (e) {
-    return "Unknown";
-  }
-}
+export default function Home() {
+  const router = useRouter();
 
-export default function WelcomeHome() {
-   const [showSignIn, setShowSignIn] = useState(false); // 👈 state to toggle screen
-  const [country, setCountry] = useState("Unknown");
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const navigation = useNavigation();
-
-  const states = [
-    { name: "Texas", timeZone: "America/Chicago" },
-    { name: "Kisumu", timeZone: "Africa/Nairobi" },
-    { name: "Utah", timeZone: "America/Denver" },
-    { name: "Idaho", timeZone: "America/Denver" },
-    { name: "Mbale", timeZone: "Africa/Kampala" },
-    { name: "Accra", timeZone: "Africa/Accra" },
-  ];
-
-  useEffect(() => {
-    setCountry(getDeviceRegion());
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % states.length);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const renderCarouselItem = ({ item, index }: any) => {
-    if (index !== currentIndex) return null;
-    const now = new Date();
-    const time = new Intl.DateTimeFormat("en-US", {
-      timeZone: item.timeZone,
-      timeStyle: "medium",
-      dateStyle: "short",
-    }).format(now);
-
-    return (
-      <View style={styles.carouselItem}>
-        <Text style={styles.carouselTitle}>{item.name}</Text>
-        <Text style={styles.carouselText}>State Time: {time}</Text>
-      </View>
-    );
+  /* ---------- GREETING ---------- */
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    if (hour < 21) return "Good evening";
+    return "Good night";
   };
 
+  /* ---------- FOREX STATE ---------- */
+  const currencies = ["USD", "KES", "EUR", "GBP", "NGN", "ZAR", "JPY", "CAD"];
+
+  const [from, setFrom] = useState("USD");
+  const [to, setTo] = useState("KES");
+  const [amount, setAmount] = useState("");
+  const [rate, setRate] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch(`https://api.exchangerate.host/latest?base=${from}&symbols=${to}`)
+      .then((res) => res.json())
+      .then((data) => setRate(data?.rates?.[to]))
+      .catch(() => setRate(null));
+  }, [from, to]);
+
+  const swapCurrencies = () => {
+    setFrom(to);
+    setTo(from);
+  };
+
+  const convertedAmount =
+    rate && amount ? (parseFloat(amount) * rate).toFixed(2) : "-";
+
   return (
-  
     <View style={styles.container}>
-      {/* Header */}
-      
-      
+      <Stack.Screen options={{ headerShown: false }} />
+
+      {/* TOP BAR */}
       <View style={styles.topBar}>
-        <View style={styles.leftSection}>
-          {/* Hamburger Menu to open Drawer */}
-          <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-            <Ionicons name="menu" size={26} color="#fff" />
-          </TouchableOpacity>
-
-          {/* Logo */}
-          <Image
-            source={require("../../assets/images/fhlogo.jpg")}
-            style={styles.logo}
-          />
+        <View style={styles.profileCircle}>
+          <Text style={styles.profileText}>KI</Text>
         </View>
-        <View style={styles.header}>
-        <Text style={styles.headerText}>fh260</Text>
-      </View>
+
+        <Text style={styles.homeText}>Home</Text>
+
+        <Ionicons name="notifications-outline" size={22} color="#8B0000" />
       </View>
 
-      {/* Hero */}
-      <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>Welcome to fh260</Text>
-        <Text style={styles.heroSubtitle}>We start counting from here</Text>
-        <TouchableOpacity style={styles.cta} onPress={() => setShowSignIn(!showSignIn)}>
-  <Text style={styles.ctaText}>Sign In Now</Text>
-</TouchableOpacity>
-      </View>
-      
-      {/* 👇 Show Sign In form only if button is pressed */}
-        {showSignIn && <SignInScreen />}
-
-      {/* Mandate */}
-      <View style={styles.mandate}>
-        <Text style={styles.sectionTitle}>Streamline Impact, Amplify Efficiency</Text>
-        <Text style={styles.sectionText}>
-          At Family Humanitarian, we empower our teams with tools designed to simplify operations,
-          reduce administrative burdens, and focus energy where it matters most.
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {/* GREETING */}
+        <Text style={styles.greeting}>
+          {getGreeting()}, <Text style={{ fontWeight: "bold" }}>Kelvine</Text>
         </Text>
-        <Text style={styles.sectionTitle}>Foundation of Excellence</Text>
-        <Text style={styles.sectionText}>
-          Family Humanitarian has earned a 4-star rating from Charity Navigator and a Platinum Seal
-          of Transparency from GuideStar.
-        </Text>
-      </View>
 
-      {/* Timezone */}
-      <View style={styles.timezone}>
-        <Text style={styles.sectionTitle}>Time Zone</Text>
-        <Text style={styles.sectionText}>Your Country: {country}</Text>
+        {/* QUICK ACTIONS */}
+        <View style={styles.actionsRow}>
+          {[
+            { label: "Track", icon: "account-balance", route: "Track" },
+            { label: "Apply", icon: "assignment", route: "Apply" },
+            { label: "Receipts", icon: "receipt", route: "Receipts" },
+            { label: "Downloads", icon: "download", route: "Downloads" },
+          ].map((item, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.actionItem}
+              activeOpacity={0.7}
+              onPress={() => router.push(item.route)}
+            >
+              <View style={styles.actionIcon}>
+                <MaterialIcons
+                  name={item.icon as any}
+                  size={22}
+                  color="#8B0000"
+                />
+              </View>
+              <Text style={styles.actionText}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-        <FlatList
-          data={states}
-          renderItem={renderCarouselItem}
-          keyExtractor={(item) => item.name}
-          extraData={currentIndex}
-          scrollEnabled={false}   // ✅ disables nested scrolling
-        />
-      </View>
-
-         <View style={styles.card}>
-            <Text style={styles.cardTitle}>Contact Us</Text>
-            <ContactForm />
+        {/* BALANCE */}
+        <View style={styles.balanceCard}>
+          <View style={styles.balanceRow}>
+            <Text style={styles.showBalance}>Required Action</Text>
+            <Ionicons name="eye-outline" size={18} color="#8B0000" />
           </View>
-         
-          {/* Footer */}
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>© 2025 Fh260. All rights reserved.</Text>
-      </View>
+        </View>
 
-</ScrollView>
+        {/* ADMIN / TRANSFER / REMINDER */}
+        <View style={styles.actionsRow}>
+          {[
+            { label: "Admin", icon: "admin-panel-settings" },
+            { label: "Transfer", icon: "swap-horiz" },
+            { label: "Reminder", icon: "notifications-active" },
+          ].map((item, i) => (
+            <View key={i} style={styles.actionItem}>
+              <View style={styles.redCircle}>
+                <MaterialIcons name={item.icon as any} size={22} color="#fff" />
+              </View>
+              <Text style={styles.actionText}>{item.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/* ACCOUNTS */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>My accounts</Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text style={styles.viewAll}>swipe</Text>
+            <Ionicons
+              name="arrow-forward"
+              size={16}
+              color="#8B0000"
+              style={{ marginLeft: 5 }}
+            />
+          </View>
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {[
+            {
+              title: "Expenditure",
+              amount: "23,450.90 KES",
+              sub: "Total amount approved",
+            },
+            {
+              title: "Receipts",
+              amount: "1,090.12 KES",
+              sub: "Total amount reconciled",
+            },
+            {
+              title: "Balance",
+              amount: "22,360.78 KES",
+              sub: "Total remaining amount",
+              negative: true,
+            },
+          ].map((acc, i) => (
+            <View key={i} style={styles.accountCard}>
+              <Text style={styles.accountTitle}>{acc.title}</Text>
+              <Text
+                style={
+                  acc.negative
+                    ? styles.accountAmountNegative
+                    : styles.accountAmount
+                }
+              >
+                {acc.amount}
+              </Text>
+              <Text style={styles.accountSub}>{acc.sub}</Text>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* FOREX CALCULATOR */}
+        <View style={styles.forexCard}>
+          <Text style={styles.sectionTitle}>Forex Calculator</Text>
+          <Text style={styles.forexSubtitle}>
+            Real-time currency conversion rates
+          </Text>
+
+          <View style={styles.forexRow}>
+            <View style={styles.currencyBox}>
+              <Text style={styles.currencyLabel}>From</Text>
+              <Text style={styles.currencyValue}>{from}</Text>
+            </View>
+
+            <TouchableOpacity onPress={swapCurrencies}>
+              <Ionicons name="swap-horizontal" size={26} color="#0B3F73" />
+            </TouchableOpacity>
+
+            <View style={styles.currencyBox}>
+              <Text style={styles.currencyLabel}>To</Text>
+              <Text style={styles.currencyValue}>{to}</Text>
+            </View>
+          </View>
+
+          <TextInput
+            placeholder="Enter amount"
+            keyboardType="numeric"
+            value={amount}
+            onChangeText={setAmount}
+            style={styles.amountInput}
+          />
+
+          <View style={styles.rateBox}>
+            <Text style={{ color: "green" }}>
+              ↑ Buy Rate: {rate ? rate.toFixed(4) : "--"} {to}
+            </Text>
+            <Text style={{ color: "red" }}>
+              ↓ Sell Rate: {rate ? (rate * 0.99).toFixed(4) : "--"} {to}
+            </Text>
+          </View>
+
+          <View style={styles.resultBox}>
+            <Text style={styles.resultText}>
+              Converted Amount: {convertedAmount}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
+/* ---------- STYLES ---------- */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f0f5fa" },
-  header: {
-    backgroundColor: "#003366",
-    padding: 20,
-    flexDirection: "row",
-    alignItems: "center",
-  },
- topBar: {
+  container: { flex: 1, backgroundColor: "#f2f2f2" },
+  scroll: { padding: 15 },
+
+  topBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#0A0F2C",
-    paddingHorizontal: 15,
-    paddingVertical: 10,
+    padding: 15,
+    backgroundColor: "#fff",
   },
 
-   scroll: { 
-    padding: 15, 
-    alignItems: "center" 
+  profileCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: "#8B0000",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  profileText: { color: "#8B0000", fontWeight: "bold" },
+  homeText: { fontSize: 16, fontWeight: "bold" },
+
+  greeting: { fontSize: 18, marginVertical: 10 },
+
+  actionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginVertical: 15,
   },
 
-  card: {
-    backgroundColor: "#f1f4faff",
+  actionItem: { alignItems: "center", width: 70 },
+  actionIcon: {
+    backgroundColor: "#fff",
+    padding: 12,
+    borderRadius: 30,
+  },
+  actionText: { textAlign: "center", fontSize: 12, marginTop: 5 },
+
+  balanceCard: {
+    backgroundColor: "#fff",
     padding: 15,
     borderRadius: 10,
-    marginBottom: 15,
-    width: "90%",
-    elevation: 3,
+  },
+  balanceRow: { flexDirection: "row", justifyContent: "space-between" },
+  showBalance: { color: "#8B0000", fontWeight: "bold" },
+
+  redCircle: {
+    backgroundColor: "#0B3F73",
+    padding: 14,
+    borderRadius: 30,
   },
 
-   cardTitle: { fontSize: 17, fontWeight: "bold", marginBottom: 6 },
-  text: { fontSize: 14, color: "#333", marginBottom: 6 },
-  button: {
-    backgroundColor: "#007AFF",
-    padding: 10,
-    borderRadius: 6,
-    marginTop: 10,
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginVertical: 10,
+  },
+  sectionTitle: { fontWeight: "bold" },
+  viewAll: { color: "#8B0000" },
+
+  accountCard: {
+    backgroundColor: "#8B0000",
+    padding: 35,
+    borderRadius: 10,
+    marginRight: 10,
+    width: 250,
+  },
+  accountTitle: { color: "#fff" },
+  accountAmount: { color: "#fff", fontSize: 18, fontWeight: "bold" },
+  accountAmountNegative: {
+    color: "#ffdede",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  accountSub: { color: "#f0dede", fontSize: 12 },
+
+  forexCard: {
+    backgroundColor: "#fff",
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 15,
+  },
+  forexSubtitle: {
+    color: "#666",
+    marginBottom: 10,
+  },
+  forexRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
 
-   leftSection: { flexDirection: "row", alignItems: "center" },
-  logo: { width: 70, height: 30, resizeMode: "contain", marginLeft: 10 },
+  currencyBox: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    padding: 10,
+    width: 120,
+  },
+  currencyLabel: { fontSize: 12, color: "#666" },
+  currencyValue: { fontSize: 14, fontWeight: "bold" },
 
-  headerText: { color: "white", fontSize: 20, fontWeight: "bold" },
-  hero: { padding: 40, alignItems: "center", backgroundColor: "#004080" },
-  heroTitle: { fontSize: 28, color: "white", fontWeight: "bold" },
-  heroSubtitle: { fontSize: 16, color: "white", marginVertical: 10 },
-  cta: { backgroundColor: "#ffcc00", padding: 10, borderRadius: 5, marginTop: 10 },
-  ctaText: { fontSize: 16, fontWeight: "bold" },
-  mandate: { padding: 20, backgroundColor: "#003366" },
-  sectionTitle: { fontSize: 22, color: "white", fontWeight: "bold", marginBottom: 10 },
-  sectionText: { fontSize: 14, color: "white", marginBottom: 15, lineHeight: 20 },
-  timezone: { padding: 20, backgroundColor: "#389eacff", flex: 1 },
-  carouselItem: { backgroundColor: "#004080", padding: 20, borderRadius: 10 },
-  carouselTitle: { fontSize: 18, color: "white", fontWeight: "bold" },
-  carouselText: { fontSize: 14, color: "white" },
-  footer: { backgroundColor: "#003366", padding: 15, alignItems: "center" },
-  footerText: { color: "white", fontSize: 12 },
-  footerLinks: { color: "#ffcc00", marginTop: 5, fontWeight: "bold" },
+  amountInput: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 10,
+  },
+
+  rateBox: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    backgroundColor: "#f9f9f9",
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 10,
+  },
+
+  resultBox: {
+    backgroundColor: "#0B3F73",
+    padding: 18,
+    borderRadius: 10,
+    marginTop: 15,
+    alignItems: "center",
+  },
+  resultText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
 });
